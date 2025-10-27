@@ -1,13 +1,17 @@
 const  mongoose = require("mongoose");
+const validator = require('validator');
+
 
 const userSchema = new mongoose.Schema({
     firstName: {
         type: String,
-        required: true
+        required: true,
+        minLength: 3,
+        maxLength: 50
     },
     lastName:{
         type: String,
-        // required: true
+        maxLength: 50
     },
     emailId: {
         type: String,
@@ -50,8 +54,9 @@ const userSchema = new mongoose.Schema({
     },
     skills:{
         type:[String]
-    },
-    Timestamps:true
+    }
+},{
+    timestamps: true,
 });
 
 const User = mongoose.model("User", userSchema);
