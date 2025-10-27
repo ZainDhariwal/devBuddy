@@ -1,38 +1,74 @@
 const express = require('express');
-const path = require('path');
-const {MongoClient} = require('mongodb');
-
-const mongoUrl = 'mongodb+srv://dummy_user:user4574@cluster0.ixfnc.mongodb.net/';
-const dbName = 'newDatabase';
-
-const mongodbClient = new MongoClient(mongoUrl);
-
-
-
+const connectDB = require('./config/database');
 const app = express();
+const User = require('./models/user');
 
 
-app.get('/user', async (req, res) => {
-  try {
-    await mongodbClient.connect();
-    const db = mongodbClient.db(dbName);
-    const user = await db.collection('users').findOne({});
-    res.send(`User page. User data: ${JSON.stringify(user)}`);
-  } catch (err) {
-    res.status(500).send('Database error');
+app.use(express.json());
+
+app.
+('/signup', async (req, res) => {
+  console.log("Signup API called" , req.body);
+
+  const user = new User(req.body);
+  try{
+    await user.save();
+    res.send('User created successfully');
+  }catch(err){
+    res.status(500).send('Error creating user: ' + err.message);  
+  }
+
+});
+
+app.get('/user' , async (req, res) => {
+  try{
+    const email = req.body.email;
+    const users = await User.find({emailId: email});
+    res.json(users);
+  }catch(err){
+    res.status(500).send('Error fetching users: ' + err.message);
   }
 });
 
-app.post('/user', async (req, res) => {
-  res.send('User POST endpoint - to be implemented');
+app.delete('/user' , async (req, res) => {
+  try{
+    const email = req.body.email;
+    await User.findOneAndDelete({emailId: email});
+    res.send('User deleted successfully');
+  }catch(err){
+    res.status(500).send('Error deleting user: ' + err.message);
+  }
 });
-app.get('/testingDynamic/:userID', async (req, res) => {
-  console.log(req.params);
-  res.send(req.params);
+
+app.patch('/user' , async (req, res) => {
+  try{
+    const email = req.body.email;
+    const updateData = req.body;
+    await User.findOneAndUpdate({emailId: email}, updateData);
+    res.send('User updated successfully');
+  }catch(err){
+    res.status(500).send('Error updating user: ' + err.message);
+  }
+});
+
+app.get('/feed' , async (req, res) => {
+  try{
+    const users = await User.find({});
+    res.json(users);
+  }catch(err){
+    res.status(500).send('Error fetching feed: ' + err.message);
+  }
 });
 
 
-app.listen(7777, () => {
-  console.log('Server is running on port 7777');
-  console.log('Visit http://localhost:7777 to see the login page');
-});
+
+
+connectDB().then(()=>{
+  console.log("Database is connected successfully!!!!!!");
+  app.listen(7777, () => {
+    console.log('Server is running on port 7777');
+    console.log('Visit http://localhost:7777 to access APIs');
+  });
+}).catch((err)=>{
+  console.log("database cannot be connected : " + err.message);
+})
